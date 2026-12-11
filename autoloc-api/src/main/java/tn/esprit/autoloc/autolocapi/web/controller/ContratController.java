@@ -10,6 +10,7 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import tn.esprit.autoloc.autolocapi.repository.IContratRepository;
 import tn.esprit.autoloc.autolocapi.service.IContratService;
 import tn.esprit.autoloc.autolocapi.web.dto.ContratDTO;
 import tn.esprit.autoloc.autolocapi.web.mapper.ContratMapper;
@@ -20,6 +21,28 @@ import java.time.LocalDate;
 public class ContratController {
   private final IContratService contratService;
   private final ContratMapper contratMapper;
+  private final IContratRepository contratRepository;
+
+  @GetMapping("/recherche/client")
+  @Operation(summary = "Rechercher les contrats d'un client par nom et prénom")
+  public List<ContratDTO> contratsDuClient(@RequestParam String nom, @RequestParam String prenom) {
+    return contratRepository.findByReservation_Client_NomAndReservation_Client_Prenom(nom, prenom)
+      .stream().map(contratMapper::toDto).toList();
+  }
+
+  @GetMapping("/echeance")
+  @Operation(summary = "Lister les contrats valides arrivant à échéance sous N heures")
+  public List<ContratDTO> contratsArrivantAEcheance(@RequestParam int heures) {
+    if (heures <= 0) {
+      throw new org.springframework.web.server.ResponseStatusException(
+        org.springframework.http.HttpStatus.BAD_REQUEST, "Le nombre d'heures doit être strictement positif."
+      );
+    }
+    java.time.LocalDateTime maintenant = java.time.LocalDateTime.now();
+    return contratRepository.findValidesArrivantAEcheance(maintenant, maintenant.plusHours(heures))
+      .stream().map(contratMapper::toDto).toList();
+  }
+
   @GetMapping @Operation(summary = "Lister les contrats") @ApiResponse(responseCode = "200", description = "Liste des contrats")
   public List<ContratDTO> findAll() { return contratService.findAll().stream().map(contratMapper::toDto).toList(); }
   @GetMapping("/{id}") @Operation(summary = "Consulter un contrat") @ApiResponses({@ApiResponse(responseCode = "200", description = "Contrat trouvé"), @ApiResponse(responseCode = "404", description = "Contrat introuvable")})

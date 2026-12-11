@@ -7,10 +7,13 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import tn.esprit.autoloc.autolocapi.repository.IReservationRepository;
 import tn.esprit.autoloc.autolocapi.service.IClientService;
 import tn.esprit.autoloc.autolocapi.web.dto.ClientDto;
+import tn.esprit.autoloc.autolocapi.web.dto.ClientReservationCountDTO;
 import tn.esprit.autoloc.autolocapi.web.mapper.ClientMapper;
 
 @RestController @RequestMapping("/clients") @RequiredArgsConstructor
@@ -18,6 +21,14 @@ import tn.esprit.autoloc.autolocapi.web.mapper.ClientMapper;
 public class ClientController {
   private final IClientService clientService;
   private final ClientMapper clientMapper;
+  private final IReservationRepository reservationRepository;
+
+  @GetMapping("/top-reservations")
+  @Operation(summary = "Top 5 des clients par nombre de réservations")
+  public List<ClientReservationCountDTO> topClientsParReservations() {
+    return reservationRepository.findTopClientsByReservationCount(PageRequest.of(0, 5));
+  }
+
   @GetMapping @Operation(summary = "Lister les clients") @ApiResponse(responseCode = "200", description = "Liste des clients")
   public List<ClientDto> findAll() { return clientService.getAllClients().stream().map(clientMapper::toDto).toList(); }
   @GetMapping("/{id}") @Operation(summary = "Consulter un client") @ApiResponses({@ApiResponse(responseCode = "200", description = "Client trouvé"), @ApiResponse(responseCode = "404", description = "Client introuvable")})
